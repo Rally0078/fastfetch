@@ -24,6 +24,7 @@ bool ffPrintPackages(FFPackagesOptions* options)
     uint32_t hpkgAll = counts.hpkgSystem + counts.hpkgUser;
     uint32_t amAll = counts.amSystem + counts.amUser;
     uint32_t scoopAll = counts.scoopUser + counts.scoopGlobal;
+    uint32_t steamAll = counts.steamNative + counts.steamFlatpak;
 
     if(options->moduleArgs.outputFormat.length == 0)
     {
@@ -147,7 +148,15 @@ bool ffPrintPackages(FFPackagesOptions* options)
         FF_PRINT_PACKAGE(mport)
         FF_PRINT_PACKAGE(pisi)
         FF_PRINT_PACKAGE(soar)
-
+        if(options->combined)
+        {
+            FF_PRINT_PACKAGE_ALL(steam);
+        }
+        else
+        {
+            FF_PRINT_PACKAGE_NAME(steamNative, "steam-native")
+            FF_PRINT_PACKAGE_NAME(steamFlatpak, "steam-flatpak")
+        }
         putchar('\n');
     }
     else
@@ -196,11 +205,14 @@ bool ffPrintPackages(FFPackagesOptions* options)
             FF_FORMAT_ARG(counts.pisi, "pisi"),
             FF_FORMAT_ARG(counts.soar, "soar"),
             FF_FORMAT_ARG(counts.kiss, "kiss"),
+            FF_FORMAT_ARG(counts.steamNative, "steam-native"),
+            FF_FORMAT_ARG(counts.steamFlatpak, "steam-flatpak"),
             FF_FORMAT_ARG(nixAll, "nix-all"),
             FF_FORMAT_ARG(flatpakAll, "flatpak-all"),
             FF_FORMAT_ARG(brewAll, "brew-all"),
             FF_FORMAT_ARG(guixAll, "guix-all"),
             FF_FORMAT_ARG(hpkgAll, "hpkg-all"),
+            FF_FORMAT_ARG(steamAll, "steam")
         }));
     }
 
@@ -305,6 +317,7 @@ void ffParsePackagesJsonObject(FFPackagesOptions* options, yyjson_val* module)
                             FF_TEST_PACKAGE_NAME(SNAP)
                             FF_TEST_PACKAGE_NAME(SOAR)
                             FF_TEST_PACKAGE_NAME(SORCERY)
+                            FF_TEST_PACKAGE_NAME(STEAM)
                             break;
                         case 'W': if (false);
                             FF_TEST_PACKAGE_NAME(WINGET)
@@ -371,6 +384,7 @@ void ffGeneratePackagesJsonConfig(FFPackagesOptions* options, yyjson_mut_doc* do
     FF_TEST_PACKAGE_NAME(SNAP)
     FF_TEST_PACKAGE_NAME(SOAR)
     FF_TEST_PACKAGE_NAME(SORCERY)
+    FF_TEST_PACKAGE_NAME(STEAM)
     FF_TEST_PACKAGE_NAME(WINGET)
     FF_TEST_PACKAGE_NAME(XBPS)
     #undef FF_TEST_PACKAGE_NAME
@@ -433,6 +447,8 @@ bool ffGeneratePackagesJsonResult(FF_MAYBE_UNUSED FFPackagesOptions* options, yy
     FF_APPEND_PACKAGE_COUNT(soar)
     FF_APPEND_PACKAGE_COUNT(kiss)
     FF_APPEND_PACKAGE_COUNT(sorcery)
+    FF_APPEND_PACKAGE_COUNT(steamFlatpak)
+    FF_APPEND_PACKAGE_COUNT(steamNative)
     FF_APPEND_PACKAGE_COUNT(winget)
     FF_APPEND_PACKAGE_COUNT(xbps)
     yyjson_mut_obj_add_strbuf(doc, obj, "pacmanBranch", &counts.pacmanBranch);
@@ -506,10 +522,13 @@ FFModuleBaseInfo ffPackagesModuleInfo = {
         {"Number of pisi packages", "pisi"},
         {"Number of soar packages", "soar"},
         {"Number of kiss packages", "kiss"},
+        {"Number of steam-native packages", "steam-native"},
+        {"Number of steam-flatpak packages", "steam-flatpak"},
         {"Total number of all nix packages", "nix-all"},
         {"Total number of all flatpak app packages", "flatpak-all"},
         {"Total number of all brew packages", "brew-all"},
         {"Total number of all guix packages", "guix-all"},
         {"Total number of all hpkg packages", "hpkg-all"},
+        {"Total number of all steam packages", "steam"}
     }))
 };

@@ -412,6 +412,56 @@ static uint32_t getFlatpakPackages(FFstrbuf* baseDir, const char* dirname)
     return num_elements;
 }
 
+static uint32_t getSteamPackages(FFstrbuf* baseDir, const char* dirname)
+{
+    const char* home = getenv("HOME");
+    if(!home) return 0;
+
+    uint32_t baseDirLength = baseDir->length;
+    ffStrbufAppendS(baseDir, home);
+    ffStrbufAppendS(baseDir, dirname);
+    FILE* file = fopen(baseDir->chars, "r");
+    if(!file)
+    {
+        ffStrbufSubstrBefore(baseDir, baseDirLength);
+        return 0;
+    }
+
+    uint32_t count = 0;
+    char line[1024];
+    bool inAppsBlock = false;
+    int braceDepth = 0;
+
+    while (fgets(line, sizeof(line), file))
+    {
+        if (strstr(line, "\"apps\""))
+        {
+            inAppsBlock = true;
+            continue;
+        }
+        if (inAppsBlock)
+        {
+            if (strchr(line, '{')) braceDepth++;
+            if (strchr(line, '}')) braceDepth--;
+            
+            // Each line consists of (with quotes)"AppID"\t\t"size(bytes)"
+            if (braceDepth >= 1 && strchr(line, '"'))
+            {
+                char* secondQuote = strchr(line, '"');
+                if (secondQuote && strchr(secondQuote + 1, '"'))
+                    count++;
+            }
+
+            if (braceDepth <= 0 && strchr(line, '}'))
+                inAppsBlock = false;
+        }
+    }
+
+    fclose(file);
+    ffStrbufSubstrBefore(baseDir, baseDirLength);
+    return count;
+}
+
 static void getPackageCounts(FFstrbuf* baseDir, FFPackagesResult* packageCounts, FFPackagesOptions* options)
 {
     if (!(options->disabled & FF_PACKAGES_FLAG_APK_BIT)) packageCounts->apk += getNumStrings(baseDir, "/lib/apk/db/installed", "C:Q", "apk");
@@ -453,6 +503,12 @@ static void getPackageCounts(FFstrbuf* baseDir, FFPackagesResult* packageCounts,
     if (!(options->disabled & FF_PACKAGES_FLAG_PACSTALL_BIT)) packageCounts->pacstall += getNumElements(baseDir, "/var/lib/pacstall/metadata", false);
     if (!(options->disabled & FF_PACKAGES_FLAG_PISI_BIT)) packageCounts->pisi += getNumElements(baseDir, "/var/lib/pisi/package", true);
     if (!(options->disabled & FF_PACKAGES_FLAG_PKGSRC_BIT)) packageCounts->pkgsrc += getNumElements(baseDir, "/usr/pkg/pkgdb", DT_DIR);
+    if (!(options->disabled & FF_PACKAGES_FLAG_STEAM_BIT)) 
+    {
+        // Handle natively installed steam and flatpak steam separately
+        packageCounts->steamNative += getSteamPackages(baseDir, "/.local/share/Steam/steamapps/libraryfolders.vdf");
+        packageCounts->steamFlatpak += getSteamPackages(baseDir, "/.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/libraryfolders.vdf");
+    }
 }
 
 static void getPackageCountsRegular(FFstrbuf* baseDir, FFPackagesResult* packageCounts, FFPackagesOptions* options)
