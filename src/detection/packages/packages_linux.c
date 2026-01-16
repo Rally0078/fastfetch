@@ -447,8 +447,8 @@ static uint32_t getSteamPackages(FFstrbuf* baseDir, const char* dirname)
             // Each line consists of (with quotes)"AppID"\t\t"size(bytes)"
             if (braceDepth >= 1 && strchr(line, '"'))
             {
-                char* secondQuote = strchr(line, '"');
-                if (secondQuote && strchr(secondQuote + 1, '"'))
+                char* firstQuote = strchr(line, '"');
+                if (firstQuote && strchr(firstQuote + 1, '"'))
                     count++;
             }
 
